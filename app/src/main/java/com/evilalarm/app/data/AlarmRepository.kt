@@ -65,6 +65,7 @@ class AlarmRepository(context: Context) {
             prefs[BEDTIME_HOURS] = next.bedtimeHours
             prefs[HARD_MODE] = next.hardMode
             prefs[BLOCK_MINUTES] = next.blockMinutes
+            prefs[BLOCK_DELAY_MINUTES] = next.blockDelayMinutes
             prefs[BLOCKED_PACKAGES] = next.blockedPackages
             prefs[BLOCKER_UNLOCK] = next.blockerUnlock.name
             prefs[BLOCKER_DIFFICULTY] = next.blockerDifficulty.name
@@ -72,11 +73,15 @@ class AlarmRepository(context: Context) {
         }
     }
 
-    /** Epoch millis until which blocked apps stay blocked; 0 when no block has run. */
-    val blockUntil: Flow<Long> = store.data.map { it[BLOCK_UNTIL] ?: 0L }
+    /** When blocked apps are (or will be) locked; [BlockWindow.NONE] when no block has run. */
+    val block: Flow<BlockWindow> = store.data.map { decodeBlock(it) }
 
+    /** Starts a block right now, with no grace period. */
     suspend fun startBlock(minutes: Int) {
-        store.edit { it[BLOCK_UNTIL] = System.currentTimeMillis() + minutes * 60_000L }
+        store.edit { prefs ->
+            prefs.remove(BLOCK_FROM)
+            prefs[BLOCK_UNTIL] = System.currentTimeMillis() + minutes * 60_000L
+        }
     }
 
     /** The date the most recent first-alarm-of-the-day block started, if any. */
@@ -85,23 +90,34 @@ class AlarmRepository(context: Context) {
     }
 
     /**
-     * Starts a block if no alarm has started one on [today], and returns whether it did. A test alarm
-     * always starts one but doesn't use up the day. An already-running longer block is never shortened.
+     * Sets up a [minutes]-long block starting [delayMinutes] from now, if no alarm has set one up on
+     * [today]. Returns how many minutes until it starts, or null if it didn't set one up. A test alarm
+     * always sets one up but doesn't use up the day. A block that's already running just carries on,
+     * with no grace period, and is never shortened.
      */
-    suspend fun startDailyBlock(minutes: Int, today: LocalDate, isTest: Boolean): Boolean {
-        var started = false
+    suspend fun startDailyBlock(minutes: Int, delayMinutes: Int, today: LocalDate, isTest: Boolean): Int? {
+        var startsIn: Int? = null
         store.edit { prefs ->
             if (isTest || prefs[LAST_DAILY_BLOCK] != today.toString()) {
                 if (!isTest) {
                     prefs[LAST_DAILY_BLOCK] = today.toString()
                     prefs.updateDay(today) { it.copy(blocked = true) }
                 }
-                val until = System.currentTimeMillis() + minutes * 60_000L
-                prefs[BLOCK_UNTIL] = maxOf(prefs[BLOCK_UNTIL] ?: 0L, until)
-                started = true
+                val now = System.currentTimeMillis()
+                val running = decodeBlock(prefs).takeIf { it.isActive(now) }
+                val from = now + delayMinutes * 60_000L
+                val until = from + minutes * 60_000L
+                if (running != null) {
+                    prefs[BLOCK_UNTIL] = maxOf(running.until, until)
+                    startsIn = 0
+                } else {
+                    prefs[BLOCK_FROM] = from
+                    prefs[BLOCK_UNTIL] = until
+                    startsIn = delayMinutes
+                }
             }
         }
-        return started
+        return startsIn
     }
 
     val setupDone: Flow<Boolean> = store.data.map { it[SETUP_DONE] ?: false }
@@ -110,7 +126,10 @@ class AlarmRepository(context: Context) {
         store.edit { it[SETUP_DONE] = true }
     }
 
-    /** Ends the running block early. If it was this morning's block, that breaks the streak. */
+    /**
+     * Ends the block early, whether it's running or still in its grace period. If it was this
+     * morning's block, that breaks the streak.
+     */
     suspend fun endBlock() {
         store.edit { prefs ->
             val today = LocalDate.now()
@@ -118,6 +137,7 @@ class AlarmRepository(context: Context) {
             if (wasRunning && prefs[LAST_DAILY_BLOCK] == today.toString()) {
                 prefs.updateDay(today) { it.copy(endedEarly = true) }
             }
+            prefs.remove(BLOCK_FROM)
             prefs.remove(BLOCK_UNTIL)
         }
     }
@@ -153,6 +173,9 @@ class AlarmRepository(context: Context) {
     private fun decodeStats(prefs: Preferences): List<DayStat> =
         prefs[DAY_STATS]?.let { runCatching { json.decodeFromString(dayStatsSerializer, it) }.getOrNull() }.orEmpty()
 
+    private fun decodeBlock(prefs: Preferences): BlockWindow =
+        BlockWindow(from = prefs[BLOCK_FROM] ?: 0L, until = prefs[BLOCK_UNTIL] ?: 0L)
+
     private fun decodeAlarms(prefs: Preferences): List<Alarm> =
         prefs[ALARMS]?.let { runCatching { json.decodeFromString(alarmListSerializer, it) }.getOrNull() }.orEmpty()
 
@@ -169,6 +192,7 @@ class AlarmRepository(context: Context) {
             bedtimeHours = prefs[BEDTIME_HOURS] ?: defaults.bedtimeHours,
             hardMode = prefs[HARD_MODE] ?: defaults.hardMode,
             blockMinutes = prefs[BLOCK_MINUTES] ?: defaults.blockMinutes,
+            blockDelayMinutes = prefs[BLOCK_DELAY_MINUTES] ?: defaults.blockDelayMinutes,
             blockedPackages = prefs[BLOCKED_PACKAGES] ?: defaults.blockedPackages,
             blockerUnlock = prefs[BLOCKER_UNLOCK]?.let { name -> BlockerUnlockMethod.entries.find { it.name == name } }
                 ?: defaults.blockerUnlock,
@@ -186,6 +210,8 @@ class AlarmRepository(context: Context) {
         val HARD_MODE = booleanPreferencesKey("hard_mode")
         val BLOCK_MINUTES = intPreferencesKey("block_minutes")
         val BLOCKED_PACKAGES = stringSetPreferencesKey("blocked_packages")
+        val BLOCK_DELAY_MINUTES = intPreferencesKey("block_delay_minutes")
+        val BLOCK_FROM = longPreferencesKey("block_from")
         val BLOCK_UNTIL = longPreferencesKey("block_until")
         val LAST_DAILY_BLOCK = stringPreferencesKey("last_daily_block")
         val SETUP_DONE = booleanPreferencesKey("setup_done")

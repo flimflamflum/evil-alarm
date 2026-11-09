@@ -21,19 +21,20 @@ and locks your distracting apps for the first half hour of your day.
 
 ### App blocker
 - Blocks the apps you pick (Instagram and TikTok by default) using an Accessibility Service.
-- The first alarm of the day starts the block the moment it rings. Snoozes and later alarms that day
-  don't start another.
+- The first alarm of the day starts the block after a grace period (15 minutes by default; 0, 10, 15
+  or 20), so you can scroll yourself awake but not stay in bed. The clock runs from when the alarm
+  rings, whether or not you've turned it off. Snoozes and later alarms that day don't start another.
 - Block length is configurable. A full-screen block screen shows a countdown.
-- End a block early by either:
+- End a block early, or call it off during the grace period, by either:
   - **Math:** solve 5 problems (Hard by default; Easy, Medium or Hard).
   - **QR code / barcode:** scan a second code, separate from your alarm code (the app won't let you
     reuse it). If the scan fails, you fall back to 10 Hard math problems.
-- How a block ends is locked while one is running.
+- How a block ends is locked while one is running or counting down to its start.
 - Start a block manually, or use the 10-second test alarm to try the whole flow without using up the day.
 
 ### Staying awake
 - **Wake-up check:** 5 minutes after you turn the alarm off, tap a notification within 2 minutes
-  or the alarm rings again.
+  or the alarm rings again. Can be switched off in Settings.
 - **Bedtime reminder:** a nudge 7, 8, 9 or 10 hours before the day's first alarm (or off).
 
 ### Stats

@@ -67,7 +67,16 @@ fun RingScreen(ringing: RingingAlarm?, onSolved: () -> Unit, onSnooze: () -> Uni
             )
             ringing?.blockMinutes?.let { minutes ->
                 Spacer(Modifier.height(6.dp))
-                Text("Your apps are locked for $minutes minutes.", color = Glass.Pink, fontSize = 14.sp)
+                val startsIn = ringing.blockStartsInMinutes
+                Text(
+                    if (startsIn > 0) {
+                        "Your apps lock in $startsIn ${if (startsIn == 1) "minute" else "minutes"}, for $minutes minutes."
+                    } else {
+                        "Your apps are locked for $minutes minutes."
+                    },
+                    color = Glass.Pink,
+                    fontSize = 14.sp,
+                )
             }
 
             Spacer(Modifier.height(32.dp))

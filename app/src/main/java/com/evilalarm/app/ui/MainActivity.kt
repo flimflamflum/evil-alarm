@@ -53,7 +53,7 @@ private fun EvilAlarmNav(vm: MainViewModel = viewModel()) {
     val context = LocalContext.current
     val alarms by vm.alarms.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val blockUntil by vm.blockUntil.collectAsStateWithLifecycle()
+    val block by vm.block.collectAsStateWithLifecycle()
     val lastDailyBlock by vm.lastDailyBlock.collectAsStateWithLifecycle()
     val setupDone by vm.setupDone.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
@@ -91,7 +91,7 @@ private fun EvilAlarmNav(vm: MainViewModel = viewModel()) {
             when (current) {
                 Screen.Alarms -> AlarmListScreen(
                     alarms = alarms,
-                    blockUntil = blockUntil,
+                    block = block,
                     blockedPackages = settings.blockedPackages,
                     stats = stats,
                     onAdd = { screen = Screen.Edit(null) },
@@ -103,7 +103,7 @@ private fun EvilAlarmNav(vm: MainViewModel = viewModel()) {
                 )
                 Screen.Blocker -> BlockerScreen(
                     settings = settings,
-                    blockUntil = blockUntil,
+                    block = block,
                     lastDailyBlock = lastDailyBlock,
                     onChange = vm::updateSettings,
                     onStartBlock = vm::startBlockNow,

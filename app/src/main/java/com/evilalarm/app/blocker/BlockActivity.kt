@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.evilalarm.app.data.AppSettings
+import com.evilalarm.app.data.BlockWindow
 import com.evilalarm.app.repository
 import com.evilalarm.app.ui.theme.EvilAlarmTheme
 import com.evilalarm.app.ui.theme.GlassBackground
@@ -31,13 +32,13 @@ class BlockActivity : ComponentActivity() {
         setContent {
             EvilAlarmTheme {
                 BackHandler { goHome() }
-                val blockUntil by repository.blockUntil.collectAsStateWithLifecycle<Long?>(initialValue = null)
+                val block by repository.block.collectAsStateWithLifecycle<BlockWindow?>(initialValue = null)
                 val settings by repository.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
                 val dayStats by repository.dayStats.collectAsStateWithLifecycle(initialValue = emptyList())
                 val attemptsToday = dayStats.find { it.date == LocalDate.now().toString() }?.attempts ?: 0
                 val scope = rememberCoroutineScope()
 
-                val until = blockUntil
+                val until = block?.until
                 if (until == null) {
                     GlassBackground { }
                 } else {

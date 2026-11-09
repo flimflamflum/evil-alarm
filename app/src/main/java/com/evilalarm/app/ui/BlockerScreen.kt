@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.evilalarm.app.blocker.Blocker
 import com.evilalarm.app.blocker.rememberBlockerEnabled
 import com.evilalarm.app.data.AppSettings
+import com.evilalarm.app.data.BlockWindow
 import com.evilalarm.app.data.BlockerUnlockMethod
 import com.evilalarm.app.data.Difficulty
 import com.evilalarm.app.math.MathChallenge
@@ -50,7 +51,7 @@ import java.time.LocalDate
 @Composable
 fun BlockerScreen(
     settings: AppSettings,
-    blockUntil: Long,
+    block: BlockWindow,
     lastDailyBlock: LocalDate?,
     onChange: ((AppSettings) -> AppSettings) -> Unit,
     onStartBlock: () -> Unit,
@@ -62,9 +63,12 @@ fun BlockerScreen(
     val context = LocalContext.current
     val enabled = rememberBlockerEnabled()
     val now = currentTimeMillis()
-    val active = blockUntil > now
+    val active = block.isActive(now)
+    // Set up by an alarm, but still in its grace period.
+    val pending = block.isPending(now)
     var solving by remember { mutableStateOf(false) }
-    LaunchedEffect(active) { if (!active) solving = false }
+    LaunchedEffect(active || pending) { if (!active && !pending) solving = false }
+    val delay = settings.blockDelayMinutes
     val blockedLabels by rememberInstalledLabels(settings.blockedPackages)
 
     Column(
@@ -106,11 +110,27 @@ fun BlockerScreen(
         GlassCard(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (active) {
                 SectionTitle("Blocking now")
-                Text(formatCountdown(blockUntil - now), color = Glass.TextPrimary, fontSize = 56.sp, fontWeight = FontWeight.Thin)
+                Text(formatCountdown(block.until - now), color = Glass.TextPrimary, fontSize = 56.sp, fontWeight = FontWeight.Thin)
                 Spacer(Modifier.height(12.dp))
                 if (!solving) {
                     GlassButton(
                         endBlockLabel(settings),
+                        onClick = { solving = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            } else if (pending) {
+                SectionTitle("Apps lock in")
+                Text(formatCountdown(block.from - now), color = Glass.TextPrimary, fontSize = 56.sp, fontWeight = FontWeight.Thin)
+                Text(
+                    "Then they stay locked for ${(block.until - block.from) / 60_000} minutes. Time to get out of bed.",
+                    color = Glass.TextSecondary,
+                    fontSize = 13.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+                if (!solving) {
+                    GlassButton(
+                        endBlockLabel(settings, action = "Call the block off"),
                         onClick = { solving = true },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -127,7 +147,8 @@ fun BlockerScreen(
                     if (usedToday) {
                         "Tomorrow's first alarm starts the next ${settings.blockMinutes}-minute block."
                     } else {
-                        "Your first alarm today locks these apps for ${settings.blockMinutes} minutes the moment it rings."
+                        "Your first alarm today locks these apps for ${settings.blockMinutes} minutes, " +
+                            if (delay > 0) "$delay minutes after it rings." else "the moment it rings."
                     },
                     color = Glass.TextSecondary,
                     fontSize = 13.sp,
@@ -141,7 +162,7 @@ fun BlockerScreen(
             }
         }
 
-        if (active && solving) {
+        if ((active || pending) && solving) {
             EndBlockChallenge(
                 settings,
                 onSolved = {
@@ -154,8 +175,8 @@ fun BlockerScreen(
         Column {
             SectionTitle("End a block early by")
             GlassCard(Modifier.fillMaxWidth()) {
-                // Changing how a block ends while one is running would be an easy way out of it.
-                if (!active) {
+                // Changing how a block ends while one is running, or about to, would be an easy way out of it.
+                if (!active && !pending) {
                     GlassSegmented(
                         options = BlockerUnlockMethod.entries,
                         selected = settings.blockerUnlock,
@@ -202,7 +223,7 @@ fun BlockerScreen(
                     fontSize = 13.sp,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
-                if (active) {
+                if (active || pending) {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Locked until this block ends.",
@@ -234,6 +255,31 @@ fun BlockerScreen(
                     label = { "$it min" },
                     onSelect = { minutes -> onChange { it.copy(blockMinutes = minutes) } },
                     modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Column {
+            SectionTitle("Grace period")
+            GlassCard(Modifier.fillMaxWidth()) {
+                GlassSegmented(
+                    options = listOf(0, 10, 15, 20),
+                    selected = delay,
+                    label = { if (it == 0) "None" else "$it min" },
+                    onSelect = { minutes -> onChange { it.copy(blockDelayMinutes = minutes) } },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    if (delay == 0) {
+                        "Apps lock the moment your first alarm of the day rings."
+                    } else {
+                        "After your first alarm of the day rings you get $delay minutes to scroll yourself awake. " +
+                            "Then the apps lock, whether or not you've turned the alarm off."
+                    },
+                    color = Glass.TextSecondary,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
         }

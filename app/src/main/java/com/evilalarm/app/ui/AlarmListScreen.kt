@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.evilalarm.app.blocker.rememberBlockerEnabled
 import com.evilalarm.app.data.Alarm
+import com.evilalarm.app.data.BlockWindow
 import com.evilalarm.app.data.StatsSummary
 import com.evilalarm.app.ui.theme.Glass
 import com.evilalarm.app.ui.theme.GlassCard
@@ -45,7 +46,7 @@ import java.time.Instant
 @Composable
 fun AlarmListScreen(
     alarms: List<Alarm>?,
-    blockUntil: Long,
+    block: BlockWindow,
     blockedPackages: Set<String>,
     stats: StatsSummary,
     onAdd: () -> Unit,
@@ -93,7 +94,7 @@ fun AlarmListScreen(
 
             item { PermissionsCard(onlyMissing = true) }
 
-            item { BlockerCard(blockUntil, blockedPackages, onOpenBlocker) }
+            item { BlockerCard(block, blockedPackages, onOpenBlocker) }
 
             item {
                 ShortcutCard(
@@ -142,17 +143,19 @@ fun AlarmListScreen(
 }
 
 @Composable
-private fun BlockerCard(blockUntil: Long, blockedPackages: Set<String>, onClick: () -> Unit) {
+private fun BlockerCard(block: BlockWindow, blockedPackages: Set<String>, onClick: () -> Unit) {
     val enabled = rememberBlockerEnabled()
     val now = currentTimeMillis()
     val blockedCount = rememberInstalledLabels(blockedPackages).value.size
-    val blocking = enabled && blockUntil > now
+    val blocking = enabled && block.isActive(now)
+    val pending = enabled && block.isPending(now)
     val status = when {
         !enabled -> "Off · tap to set up"
-        blocking -> "Blocking · ${formatCountdown(blockUntil - now)} left"
+        blocking -> "Blocking · ${formatCountdown(block.until - now)} left"
+        pending -> "Locks in ${formatCountdown(block.from - now)}"
         else -> "Ready · $blockedCount ${if (blockedCount == 1) "app" else "apps"}"
     }
-    ShortcutCard("App blocker", status, onClick, highlight = blocking)
+    ShortcutCard("App blocker", status, onClick, highlight = blocking || pending)
 }
 
 @Composable

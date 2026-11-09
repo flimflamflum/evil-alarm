@@ -6,8 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.evilalarm.app.alarm.AlarmScheduler
 import com.evilalarm.app.alarm.Bedtime
+import com.evilalarm.app.alarm.WakeCheck
 import com.evilalarm.app.data.Alarm
 import com.evilalarm.app.data.AppSettings
+import com.evilalarm.app.data.BlockWindow
 import com.evilalarm.app.data.BlockerUnlockMethod
 import com.evilalarm.app.data.DismissMethod
 import com.evilalarm.app.data.Stats
@@ -59,6 +61,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             repository.updateSettings(transform)
             // Cheap, and covers the bedtime setting changing.
             Bedtime.reschedule(app)
+            // Switching the wake-up check off also calls off one that's already on its way.
+            if (!repository.settings.first().wakeCheck) WakeCheck.cancel(app)
         }
     }
 
@@ -74,8 +78,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         toast("Code saved. Ending a block early now means going to scan it.")
     }
 
-    val blockUntil: StateFlow<Long> =
-        repository.blockUntil.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+    val block: StateFlow<BlockWindow> =
+        repository.block.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BlockWindow.NONE)
 
     val lastDailyBlock: StateFlow<LocalDate?> =
         repository.lastDailyBlock.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -106,7 +110,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun testAlarm() {
         AlarmScheduler.scheduleTest(app, seconds = 10)
-        toast("Test alarm rings in 10 seconds and starts a test block. Lock your phone.")
+        val graceOn = settings.value.blockDelayMinutes > 0
+        toast(
+            "Test alarm rings in 10 seconds. Lock your phone. " +
+                if (graceOn) "The test block starts a minute after it rings." else "It starts a test block.",
+        )
     }
 
     private fun toast(text: String) = Toast.makeText(app, text, Toast.LENGTH_SHORT).show()

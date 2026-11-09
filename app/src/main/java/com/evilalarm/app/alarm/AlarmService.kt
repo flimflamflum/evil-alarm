@@ -19,6 +19,7 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.evilalarm.app.appScope
+import com.evilalarm.app.data.AppSettings
 import com.evilalarm.app.repository
 import com.evilalarm.app.ring.RingActivity
 import kotlinx.coroutines.CoroutineScope
@@ -78,11 +79,14 @@ class AlarmService : Service() {
         scope.launch {
             val alarm = repository.alarm(alarmId)
             val settings = repository.settings.first()
-            // The day's first alarm locks the blocked apps the moment it rings.
-            val blockStarted = repository.startDailyBlock(
+            // The day's first alarm locks the blocked apps once its grace period is up.
+            val isTest = alarmId == AlarmScheduler.TEST_ALARM_ID
+            val blockStartsIn = repository.startDailyBlock(
                 minutes = settings.blockMinutes,
+                delayMinutes = settings.blockDelayMinutes
+                    .let { if (isTest) minOf(it, AppSettings.TEST_BLOCK_DELAY_MINUTES) else it },
                 today = LocalDate.now(),
-                isTest = alarmId == AlarmScheduler.TEST_ALARM_ID,
+                isTest = isTest,
             )
             val previous = RingState.ringing.value
             RingState.set(
@@ -90,7 +94,8 @@ class AlarmService : Service() {
                     alarmId = alarmId,
                     label = alarm?.label.orEmpty(),
                     settings = settings,
-                    blockMinutes = if (blockStarted) settings.blockMinutes else previous?.blockMinutes,
+                    blockMinutes = if (blockStartsIn != null) settings.blockMinutes else previous?.blockMinutes,
+                    blockStartsInMinutes = blockStartsIn ?: previous?.blockStartsInMinutes ?: 0,
                     startedAt = previous?.startedAt ?: System.currentTimeMillis(),
                 ),
             )

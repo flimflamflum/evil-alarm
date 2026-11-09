@@ -39,9 +39,9 @@ fun EndBlockChallenge(settings: AppSettings, onSolved: () -> Unit, modifier: Mod
     }
 }
 
-/** Label for the button that opens [EndBlockChallenge]. */
-fun endBlockLabel(settings: AppSettings): String = when {
-    settings.blockerUnlock == BlockerUnlockMethod.MATH -> "End block early · solve ${MathChallenge.END_BLOCK_QUESTIONS}"
-    settings.blockerCode != null -> "End block early · scan your code"
-    else -> "End block early · solve ${MathChallenge.END_BLOCK_SCAN_FALLBACK_QUESTIONS}"
+/** Label for the button that opens [EndBlockChallenge]; [action] is what solving it does. */
+fun endBlockLabel(settings: AppSettings, action: String = "End block early"): String = when {
+    settings.blockerUnlock == BlockerUnlockMethod.MATH -> "$action · solve ${MathChallenge.END_BLOCK_QUESTIONS}"
+    settings.blockerCode != null -> "$action · scan your code"
+    else -> "$action · solve ${MathChallenge.END_BLOCK_SCAN_FALLBACK_QUESTIONS}"
 }

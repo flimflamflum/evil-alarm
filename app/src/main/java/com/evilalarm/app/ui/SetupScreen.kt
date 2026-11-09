@@ -155,7 +155,7 @@ private fun WelcomePage(onStart: () -> Unit) {
         Text("Evil Alarm", color = Glass.TextPrimary, fontSize = 40.sp, fontWeight = FontWeight.Thin)
         Spacer(Modifier.height(12.dp))
         Text(
-            "An alarm you can't sleep through, and a lock on your apps the moment it rings.",
+            "An alarm you can't sleep through, and a lock on your apps before the morning scroll takes over.",
             color = Glass.TextSecondary,
             fontSize = 16.sp,
             textAlign = TextAlign.Center,

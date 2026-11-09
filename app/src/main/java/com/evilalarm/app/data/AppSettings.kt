@@ -36,6 +36,8 @@ data class AppSettings(
     val hardMode: Boolean = false,
     /** How long the first alarm of the day locks [blockedPackages]. */
     val blockMinutes: Int = 30,
+    /** Grace period: how long after that alarm rings the lock starts; 0 means the moment it rings. */
+    val blockDelayMinutes: Int = 15,
     val blockedPackages: Set<String> = DEFAULT_BLOCKED_PACKAGES,
     val blockerUnlock: BlockerUnlockMethod = BlockerUnlockMethod.MATH,
     /** Difficulty of the problems that end a block early when [blockerUnlock] is [BlockerUnlockMethod.MATH]. */
@@ -47,6 +49,9 @@ data class AppSettings(
     val blockerCode: String? = null,
 ) {
     companion object {
+        /** The test alarm caps the grace period so the block can be tried without waiting around. */
+        const val TEST_BLOCK_DELAY_MINUTES = 1
+
         val DEFAULT_BLOCKED_PACKAGES = setOf(
             "com.instagram.android",
             "com.zhiliangtech.tiktok", // TikTok (most regions)

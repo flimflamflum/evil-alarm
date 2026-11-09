@@ -10,8 +10,10 @@ data class RingingAlarm(
     val label: String,
     /** Settings as of when it started ringing: sound, how to turn it off, snooze length… */
     val settings: AppSettings,
-    /** Length of the app block this ring started, or null if it didn't start one. */
+    /** Length of the app block this ring set up, or null if it didn't set one up. */
     val blockMinutes: Int?,
+    /** Grace period before that block starts; 0 if the apps locked the moment it rang. */
+    val blockStartsInMinutes: Int,
     /** When ringing started, for "how long it took you to get up". */
     val startedAt: Long,
 ) {
