@@ -213,7 +213,7 @@
         setStep(
           els.stepDelivered,
           `Not delivered yet. ${owner}'s phone may be off or offline. It gets it when it's back` +
-            (isAlarm ? ' (an alarm that arrives over 15 minutes late shows as a notification instead).' : '.'),
+            (isAlarm ? ' (an alarm that arrives over 10 minutes late shows as a notification instead of ringing).' : '.'),
           'warn',
         );
       }

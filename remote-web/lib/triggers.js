@@ -8,8 +8,11 @@ import { getJson, setJson, command } from './store.js';
 const DEVICE_KEY = 'device';
 const TRIGGER_TTL_SECONDS = 24 * 60 * 60;
 
-/** How long FCM keeps trying to deliver. A late alarm is shown as a nudge by the app anyway. */
-const TTL_SECONDS = { alarm: 10 * 60, nudge: 60 * 60 };
+/**
+ * How long FCM keeps trying to deliver to a phone that's off or offline. An alarm arriving more
+ * than 10 minutes late is shown as a notification by the app instead, and the sender is told.
+ */
+const TTL_SECONDS = { alarm: 60 * 60, nudge: 60 * 60 };
 
 /** Later states win over earlier ones, even if the phone's acks arrive out of order. */
 const ACK_RANK = { received: 1, downgraded: 1, off: 1, blocked: 1, seen: 2, awake: 2 };

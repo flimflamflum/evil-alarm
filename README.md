@@ -37,6 +37,17 @@ and locks your distracting apps for the first half hour of your day.
   or the alarm rings again. Can be switched off in Settings.
 - **Bedtime reminder:** a nudge 7, 8, 9 or 10 hours before the day's first alarm (or off).
 
+### Remote trigger
+- One person you trust can send you a **nudge** (loud buzzing notification) or set off a full
+  **alarm** from a web page that works on any phone, iPhone included. They need a passphrase only
+  they have.
+- A remote alarm is your normal alarm with their message on the ring screen. It has no snooze,
+  doesn't start the app block or the wake-up check, and can be held back during quiet hours.
+  Their page shows when it rang and when you're awake.
+- Free to run: Firebase Cloud Messaging, a small Vercel project and Upstash Redis. Setup, security
+  and revoking access: [remote-web/README.md](remote-web/README.md). Test checklist:
+  [remote-web/TESTING.md](remote-web/TESTING.md).
+
 ### Stats
 - Streak of mornings where the block wasn't ended early.
 - Last 7 days, blocked-app attempts, time to get up, and times you fell back asleep.
@@ -54,3 +65,6 @@ and locks your distracting apps for the first half hour of your day.
 3. Pick your phone in the device dropdown and press **Run ▶**.
 4. In the app, fix anything listed under **Finish setup**, then use
    **Settings → Test alarm in 10 seconds** and lock the phone.
+5. Optional: for the remote trigger, put your `google-services.json` in `app/` before building
+   (see [remote-web/README.md](remote-web/README.md)). Without it, the app builds and works
+   normally, minus the remote trigger.

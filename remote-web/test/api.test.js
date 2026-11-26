@@ -76,7 +76,7 @@ describe('sending', () => {
     const [message] = fakes.fcm.sent;
     assert.equal(message.token, PUSH_TOKEN);
     assert.equal(message.notification, undefined);
-    assert.deepEqual(message.android, { priority: 'HIGH', ttl: '600s' });
+    assert.deepEqual(message.android, { priority: 'HIGH', ttl: '3600s' });
     assert.equal(message.data.type, 'alarm');
     assert.equal(message.data.id, res.body.id);
     assert.equal(message.data.from, 'Sam');

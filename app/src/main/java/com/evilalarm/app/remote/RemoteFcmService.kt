@@ -65,6 +65,6 @@ class RemoteFcmService : FirebaseMessagingService() {
         const val TAG = "RemoteFcmService"
 
         /** An alarm this late (the phone was off or offline) would just be confusing; show it instead. */
-        const val STALE_ALARM_MILLIS = 15 * 60_000L
+        const val STALE_ALARM_MILLIS = 10 * 60_000L
     }
 }

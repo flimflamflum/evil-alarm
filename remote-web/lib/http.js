@@ -26,7 +26,12 @@ export function route(handler) {
       if (!type.toLowerCase().startsWith('application/json')) {
         throw new HttpError(415, 'Send JSON.');
       }
-      const body = req.body;
+      let body;
+      try {
+        body = req.body; // Vercel parses JSON lazily and throws here if it's malformed.
+      } catch {
+        throw new HttpError(400, 'The request body is not valid JSON.');
+      }
       if (body === null || typeof body !== 'object' || Array.isArray(body)) {
         throw new HttpError(400, 'The request body must be a JSON object.');
       }
