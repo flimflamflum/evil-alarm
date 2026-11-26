@@ -1,0 +1,3 @@
+# Only api/, lib/ and public/ are needed in production.
+test/
+scripts/

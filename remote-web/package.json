@@ -1,0 +1,14 @@
+{
+  "name": "evil-alarm-remote",
+  "private": true,
+  "description": "Lets one trusted person nudge you or set off an Evil Alarm from a web page.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "secrets": "node scripts/make-secrets.mjs",
+    "test": "node --test test/*.test.js",
+    "preview": "node test/preview-server.mjs"
+  }
+}

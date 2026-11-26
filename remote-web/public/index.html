@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0b1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wake them">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Remote alarm</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='24' fill='%23ff4d8d'/%3E%3Cpath d='M32 20v15l9 6' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Remote alarm</h1>
+      <p class="sub" id="who">Send a nudge, or set off an alarm.</p>
+    </header>
+
+    <section class="card">
+      <label for="passphrase">Passphrase</label>
+      <div class="row">
+        <input id="passphrase" type="password" autocomplete="current-password" autocapitalize="off"
+               autocorrect="off" spellcheck="false" maxlength="200" placeholder="From the person you're waking">
+        <button type="button" id="toggle-pass" class="ghost" aria-controls="passphrase">Show</button>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="remember"> Remember on this device
+      </label>
+      <p id="connection" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <label for="from">Your name</label>
+      <input id="from" type="text" autocomplete="name" maxlength="40" placeholder="So they know who it is">
+      <label for="message">Message <span class="count" id="count">0/200</span></label>
+      <textarea id="message" rows="3" maxlength="200" placeholder="Optional, e.g. Call me back!"></textarea>
+    </section>
+
+    <section class="actions">
+      <button type="button" id="nudge" class="big nudge">Nudge
+        <small>Buzzing notification</small></button>
+      <button type="button" id="alarm" class="big alarm">ALARM
+        <small>Full alarm until they solve it</small></button>
+    </section>
+
+    <section class="card confirm" id="confirm" hidden>
+      <p id="confirm-text">Ring their phone at full volume until they solve the challenge?</p>
+      <div class="row">
+        <button type="button" id="confirm-yes" class="alarm">Yes, ring it</button>
+        <button type="button" id="confirm-no" class="ghost">Cancel</button>
+      </div>
+    </section>
+
+    <p id="result" class="status result" role="status" aria-live="polite"></p>
+
+    <section class="card" id="tracker" hidden>
+      <h2 id="tracker-title">Alarm sent</h2>
+      <ol class="steps">
+        <li id="step-sent" class="done">Sent</li>
+        <li id="step-delivered">Waiting for their phone…</li>
+        <li id="step-done"></li>
+      </ol>
+    </section>
+
+    <p class="status limits" id="limits"></p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
