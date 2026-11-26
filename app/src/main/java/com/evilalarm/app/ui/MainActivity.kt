@@ -40,6 +40,7 @@ private sealed interface Screen {
     data object Alarms : Screen
     data class Edit(val alarm: Alarm?) : Screen
     data object Settings : Screen
+    data object RemoteTrigger : Screen
     data object Blocker : Screen
     data object BlockedApps : Screen
     data object Setup : Screen
@@ -62,7 +63,7 @@ private fun EvilAlarmNav(vm: MainViewModel = viewModel()) {
     val goBack = {
         screen = when (screen) {
             Screen.BlockedApps, Screen.ScanBlockerCode -> Screen.Blocker
-            Screen.ScanCode -> Screen.Settings
+            Screen.ScanCode, Screen.RemoteTrigger -> Screen.Settings
             else -> Screen.Alarms
         }
     }
@@ -135,8 +136,10 @@ private fun EvilAlarmNav(vm: MainViewModel = viewModel()) {
                     onTestAlarm = vm::testAlarm,
                     onRunSetup = { screen = Screen.Setup },
                     onScanCode = { screen = Screen.ScanCode },
+                    onOpenRemoteTrigger = { screen = Screen.RemoteTrigger },
                     onBack = goBack,
                 )
+                Screen.RemoteTrigger -> RemoteTriggerScreen(onBack = goBack)
                 Screen.ScanCode -> ScanCodeScreen(
                     title = "Your wake-up code",
                     description = "Pick a QR code or barcode somewhere you have to walk to: a printed QR code on the bathroom mirror, " +

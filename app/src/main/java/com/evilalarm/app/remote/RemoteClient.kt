@@ -99,6 +99,7 @@ object RemoteClient {
 
     /** Fire-and-forget acknowledgement from places that can't block, like the ring screen. */
     fun ackLater(context: Context, id: String, state: AckState) {
+        if (id == RemoteTrigger.LOCAL_TEST_ID) return
         val app = context.applicationContext
         app.appScope.launch(Dispatchers.IO) {
             val settings = app.remoteRepository.current()

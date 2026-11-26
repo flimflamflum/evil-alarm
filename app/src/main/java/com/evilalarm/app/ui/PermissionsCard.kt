@@ -27,9 +27,9 @@ import com.evilalarm.app.ui.theme.GlassCard
 
 /** Status of everything the alarm needs to ring reliably, each with a shortcut to the right settings page. */
 @Composable
-fun PermissionsCard(onlyMissing: Boolean, modifier: Modifier = Modifier) {
+fun PermissionsCard(onlyMissing: Boolean, modifier: Modifier = Modifier, keys: Set<RequirementKey>? = null) {
     val context = LocalContext.current
-    val requirements = rememberRequirements()
+    val requirements = rememberRequirements().filter { keys == null || it.key in keys }
     val shown = if (onlyMissing) requirements.filterNot { it.granted } else requirements
     if (shown.isEmpty()) return
 

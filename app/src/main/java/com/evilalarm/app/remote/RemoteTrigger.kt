@@ -27,6 +27,9 @@ data class RemoteTrigger(
     companion object {
         const val MAX_FROM = 40
         const val MAX_MESSAGE = 200
+
+        /** Id for "Try a remote alarm" on the phone itself; never acknowledged to the server. */
+        val LOCAL_TEST_ID = "0".repeat(16)
         private val ID_PATTERN = Regex("^[a-f0-9]{16,64}$")
 
         private const val EXTRA_ID = "remote_id"

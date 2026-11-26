@@ -59,6 +59,7 @@ fun SettingsScreen(
     onTestAlarm: () -> Unit,
     onRunSetup: () -> Unit,
     onScanCode: () -> Unit,
+    onOpenRemoteTrigger: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -222,6 +223,18 @@ fun SettingsScreen(
                     Spacer(Modifier.width(12.dp))
                     GlassSwitch(settings.hardMode, onCheckedChange = { on -> onChange { it.copy(hardMode = on) } })
                 }
+            }
+        }
+
+        Column {
+            SectionTitle("Remote trigger")
+            GlassCard(Modifier.fillMaxWidth(), onClick = onOpenRemoteTrigger) {
+                Text("Remote trigger", color = Glass.TextPrimary, fontSize = 16.sp)
+                Text(
+                    "Let someone you trust nudge you or set off an alarm from a web page.",
+                    color = Glass.TextSecondary,
+                    fontSize = 13.sp,
+                )
             }
         }
 

@@ -51,16 +51,17 @@ object AlarmScheduler {
 
     /**
      * Fallback for when Android won't let a push message start the ringing service directly:
-     * an alarm clock a second from now is always allowed to. Returns false if it couldn't be set.
+     * an alarm clock a second from now is always allowed to. Also used by "Try a remote alarm".
+     * Returns false if it couldn't be set.
      */
-    fun scheduleRemote(context: Context, trigger: RemoteTrigger): Boolean {
+    fun scheduleRemote(context: Context, trigger: RemoteTrigger, delayMillis: Long = 1_000L): Boolean {
         val operation = PendingIntent.getBroadcast(
             context,
             REMOTE_REQUEST_CODE,
             trigger.putInto(Intent(context, AlarmReceiver::class.java).putExtra(EXTRA_ALARM_ID, REMOTE_ALARM_ID)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return setAlarmClock(context, System.currentTimeMillis() + 1_000L, operation, REMOTE_ALARM_ID)
+        return setAlarmClock(context, System.currentTimeMillis() + delayMillis, operation, REMOTE_ALARM_ID)
     }
 
     fun cancel(context: Context, alarmId: Int) {
