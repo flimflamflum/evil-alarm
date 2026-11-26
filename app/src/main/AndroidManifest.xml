@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Only for scanning your wake-up QR code or barcode. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Remote trigger only: registering this phone with your server and sending acknowledgements. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
@@ -31,6 +33,8 @@
     <application
         android:name=".EvilAlarmApp"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -94,6 +98,24 @@
         <receiver
             android:name=".alarm.BedtimeReceiver"
             android:exported="false" />
+
+        <!-- Remote trigger: nudges and alarms pushed from the trusted sender's web page. -->
+        <service
+            android:name=".remote.RemoteFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".remote.RemoteActionReceiver"
+            android:exported="false" />
+
+        <!-- No push token until you register this phone on the Remote trigger screen. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
 
         <receiver
             android:name=".alarm.BootReceiver"

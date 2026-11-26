@@ -20,6 +20,9 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.evilalarm.app.appScope
 import com.evilalarm.app.data.AppSettings
+import com.evilalarm.app.remote.AckState
+import com.evilalarm.app.remote.RemoteClient
+import com.evilalarm.app.remote.RemoteTrigger
 import com.evilalarm.app.repository
 import com.evilalarm.app.ring.RingActivity
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +56,9 @@ class AlarmService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_RING -> ring(intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_ID, AlarmScheduler.TEST_ALARM_ID))
+            // We built this intent ourselves, so the trigger always parses; if it somehow didn't,
+            // ring anyway rather than leave a started foreground service silent.
+            ACTION_RING_REMOTE -> ring(AlarmScheduler.REMOTE_ALARM_ID, RemoteTrigger.fromIntent(intent))
             ACTION_SNOOZE -> snooze()
             ACTION_DISMISS -> dismiss()
             else -> if (RingState.ringing.value == null) stopSelf()
@@ -61,24 +67,45 @@ class AlarmService : Service() {
         return START_REDELIVER_INTENT
     }
 
-    private fun ring(alarmId: Int) {
+    private fun ring(alarmId: Int, remote: RemoteTrigger? = null) {
+        val isRemote = alarmId == AlarmScheduler.REMOTE_ALARM_ID
         // Must happen within seconds of startForegroundService(), before any disk I/O.
         ServiceCompat.startForeground(
             this,
             Notifications.RINGING_ID,
-            Notifications.ringing(this),
+            Notifications.ringing(this, remote ?: RingState.ringing.value?.remote),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
         // A second alarm firing mid-ring just takes over the screen; the noise keeps going.
         val firstRing = !noiseStarted
         noiseStarted = true
         if (firstRing) acquireWakeLock()
-        // Ringing again answers any pending wake-up check.
-        WakeCheck.cancel(this)
+        // Ringing again answers any pending wake-up check. A remote alarm leaves it alone,
+        // since turning one off doesn't schedule a new check.
+        if (!isRemote) WakeCheck.cancel(this)
 
         scope.launch {
-            val alarm = repository.alarm(alarmId)
             val settings = repository.settings.first()
+            if (isRemote) {
+                // Landing mid-ring, a remote alarm just adds its message to what's already ringing.
+                val previous = RingState.ringing.value
+                RingState.set(
+                    previous?.copy(remote = remote) ?: RingingAlarm(
+                        alarmId = alarmId,
+                        label = "",
+                        settings = settings,
+                        blockMinutes = null,
+                        blockStartsInMinutes = 0,
+                        startedAt = System.currentTimeMillis(),
+                        remote = remote,
+                    ),
+                )
+                if (firstRing) startNoise(settings.soundId)
+                runCatching { startActivity(RingActivity.intent(this@AlarmService)) }
+                return@launch
+            }
+
+            val alarm = repository.alarm(alarmId)
             // The day's first alarm locks the blocked apps once its grace period is up.
             val isTest = alarmId == AlarmScheduler.TEST_ALARM_ID
             val blockStartsIn = repository.startDailyBlock(
@@ -97,6 +124,7 @@ class AlarmService : Service() {
                     blockMinutes = if (blockStartsIn != null) settings.blockMinutes else previous?.blockMinutes,
                     blockStartsInMinutes = blockStartsIn ?: previous?.blockStartsInMinutes ?: 0,
                     startedAt = previous?.startedAt ?: System.currentTimeMillis(),
+                    remote = previous?.remote,
                 ),
             )
 
@@ -114,13 +142,16 @@ class AlarmService : Service() {
     }
 
     private fun snooze() {
+        // Remote alarms have no snooze button: there is nothing to re-ring later.
+        if (RingState.ringing.value?.isRemote == true) return
         RingState.ringing.value?.let { AlarmScheduler.scheduleSnooze(this, it.alarmId, it.settings.snoozeMinutes) }
         stopRinging()
     }
 
     private fun dismiss() {
         val ringing = RingState.ringing.value
-        if (ringing != null) {
+        ringing?.remote?.let { RemoteClient.ackLater(this, it.id, AckState.AWAKE) }
+        if (ringing != null && !ringing.isRemote) {
             if (ringing.settings.wakeCheck) WakeCheck.schedule(this, ringing.alarmId, ringing.isTest)
             if (!ringing.isTest) {
                 val seconds = ((System.currentTimeMillis() - ringing.startedAt) / 1_000).toInt()
@@ -276,6 +307,7 @@ class AlarmService : Service() {
         private const val TAG = "AlarmService"
         private const val BEAT_PULSE_MS = 140L
         private const val ACTION_RING = "com.evilalarm.app.action.RING"
+        private const val ACTION_RING_REMOTE = "com.evilalarm.app.action.RING_REMOTE"
         private const val ACTION_SNOOZE = "com.evilalarm.app.action.SNOOZE"
         private const val ACTION_DISMISS = "com.evilalarm.app.action.DISMISS"
 
@@ -290,6 +322,17 @@ class AlarmService : Service() {
                 Intent(context, AlarmService::class.java)
                     .setAction(ACTION_RING)
                     .putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId),
+            )
+        }
+
+        /**
+         * Rings for the remote trigger. Throws ForegroundServiceStartNotAllowedException if
+         * Android won't let this caller start a foreground service right now.
+         */
+        fun ringRemote(context: Context, trigger: RemoteTrigger) {
+            ContextCompat.startForegroundService(
+                context,
+                trigger.putInto(Intent(context, AlarmService::class.java).setAction(ACTION_RING_REMOTE)),
             )
         }
 

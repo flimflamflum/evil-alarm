@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.evilalarm.app.alarm.RingingAlarm
@@ -35,6 +36,7 @@ import com.evilalarm.app.ui.currentTimeMillis
 import com.evilalarm.app.ui.formatTime
 import com.evilalarm.app.ui.theme.Glass
 import com.evilalarm.app.ui.theme.GlassBackground
+import com.evilalarm.app.ui.theme.GlassCard
 import java.time.Instant
 import java.time.ZoneId
 
@@ -79,22 +81,43 @@ fun RingScreen(ringing: RingingAlarm?, onSolved: () -> Unit, onSnooze: () -> Uni
                 )
             }
 
+            ringing?.remote?.let { remote ->
+                Spacer(Modifier.height(20.dp))
+                GlassCard(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "FROM ${remote.from.uppercase()}",
+                        color = Glass.Pink,
+                        fontSize = 12.sp,
+                        letterSpacing = 2.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (remote.message.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(remote.message, color = Glass.TextPrimary, fontSize = 20.sp, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+
             Spacer(Modifier.height(32.dp))
             if (ringing != null) {
                 // Keyed on the alarm so a new alarm firing mid-solve starts fresh.
                 key(ringing.alarmId) {
                     DismissChallenge(ringing, onSolved)
                 }
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    "Snooze · ${ringing.settings.snoozeMinutes} min",
-                    color = Glass.TextFaint,
-                    fontSize = 15.sp,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onSnooze)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                )
+                // A remote alarm is about getting your attention now, so there's no putting it off.
+                if (!ringing.isRemote) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "Snooze · ${ringing.settings.snoozeMinutes} min",
+                        color = Glass.TextFaint,
+                        fontSize = 15.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable(onClick = onSnooze)
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
+                }
             }
         }
     }

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.util.Log
 import com.evilalarm.app.data.Alarm
+import com.evilalarm.app.remote.RemoteTrigger
 import com.evilalarm.app.repository
 import com.evilalarm.app.ui.MainActivity
 import kotlinx.coroutines.flow.first
@@ -21,8 +22,12 @@ object AlarmScheduler {
     /** Alarm id used by "Test alarm"; it has no saved alarm behind it. */
     const val TEST_ALARM_ID = -1
 
+    /** Alarm id for alarms set off from the remote trigger's web page. */
+    const val REMOTE_ALARM_ID = -2
+
     private const val SNOOZE_REQUEST_OFFSET = 1_000_000
     private const val TEST_REQUEST_CODE = 2_000_000
+    private const val REMOTE_REQUEST_CODE = 2_000_001
     private const val TAG = "AlarmScheduler"
 
     fun canScheduleExact(context: Context): Boolean =
@@ -44,6 +49,20 @@ object AlarmScheduler {
         setAlarmClock(context, TEST_REQUEST_CODE, TEST_ALARM_ID, System.currentTimeMillis() + seconds * 1_000L)
     }
 
+    /**
+     * Fallback for when Android won't let a push message start the ringing service directly:
+     * an alarm clock a second from now is always allowed to. Returns false if it couldn't be set.
+     */
+    fun scheduleRemote(context: Context, trigger: RemoteTrigger): Boolean {
+        val operation = PendingIntent.getBroadcast(
+            context,
+            REMOTE_REQUEST_CODE,
+            trigger.putInto(Intent(context, AlarmReceiver::class.java).putExtra(EXTRA_ALARM_ID, REMOTE_ALARM_ID)),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return setAlarmClock(context, System.currentTimeMillis() + 1_000L, operation, REMOTE_ALARM_ID)
+    }
+
     fun cancel(context: Context, alarmId: Int) {
         val am = alarmManager(context)
         am.cancel(operation(context, alarmId, alarmId))
@@ -56,6 +75,10 @@ object AlarmScheduler {
     }
 
     private fun setAlarmClock(context: Context, requestCode: Int, alarmId: Int, triggerAtMillis: Long) {
+        setAlarmClock(context, triggerAtMillis, operation(context, requestCode, alarmId), alarmId)
+    }
+
+    private fun setAlarmClock(context: Context, triggerAtMillis: Long, operation: PendingIntent, alarmId: Int): Boolean {
         val showIntent = PendingIntent.getActivity(
             context,
             0,
@@ -65,10 +88,12 @@ object AlarmScheduler {
         try {
             alarmManager(context).setAlarmClock(
                 AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
-                operation(context, requestCode, alarmId),
+                operation,
             )
+            return true
         } catch (e: SecurityException) {
             Log.w(TAG, "Exact alarm permission missing; alarm $alarmId not scheduled", e)
+            return false
         }
     }
 

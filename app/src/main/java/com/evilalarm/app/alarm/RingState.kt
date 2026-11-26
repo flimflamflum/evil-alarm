@@ -1,6 +1,7 @@
 package com.evilalarm.app.alarm
 
 import com.evilalarm.app.data.AppSettings
+import com.evilalarm.app.remote.RemoteTrigger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,8 +17,16 @@ data class RingingAlarm(
     val blockStartsInMinutes: Int,
     /** When ringing started, for "how long it took you to get up". */
     val startedAt: Long,
+    /** Name and message from the trusted sender, if a remote alarm set this off or joined in. */
+    val remote: RemoteTrigger? = null,
 ) {
     val isTest: Boolean get() = alarmId == AlarmScheduler.TEST_ALARM_ID
+
+    /**
+     * Rung only by the remote trigger: same noise and challenge, but no snooze, no app block,
+     * no wake-up check and no stats.
+     */
+    val isRemote: Boolean get() = alarmId == AlarmScheduler.REMOTE_ALARM_ID
 }
 
 /** What is ringing right now, shared between [AlarmService] and the ring screen. */

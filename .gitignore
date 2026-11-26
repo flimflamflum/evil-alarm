@@ -15,3 +15,11 @@
 # copyrighted sounds kept local only
 app/src/main/assets/sounds/cant_hold_us_x_bad_piggies.mp3
 app/src/main/assets/sounds/morning_flower_trap.mp3
+
+# Firebase project config: per-developer, never committed (see README, "Remote trigger")
+app/google-services.json
+
+# Vercel
+remote-web/.vercel/
+remote-web/node_modules/
+remote-web/.env*
